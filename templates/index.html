@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WordGuess</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#101418" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="WordGuess" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/wg-apple-touch-icon.png') }}" />
+</head>
+<body>
+  <div class="app">
+    <div class="app-header">
+      <a href="/" aria-label="Home"><img class="mascot" src="{{ url_for('static', filename='img/wordguess.jpeg') }}"
+           alt="WordGuess" width="150" height="150" /></a>
+      <div class="app-heading">
+        <h1 data-i18n="app_name">WordGuess</h1>
+        <p class="tagline" data-i18n="tagline">Guess the word your partner is hinting at &mdash; in the language you're learning.</p>
+        <p><button id="wg-install" class="btn-secondary" type="button" data-i18n="install" hidden>📲 Install app</button></p>
+        <p id="wg-install-hint" class="signed-in" hidden></p>
+      </div>
+    </div>
+
+    <div id="lobby">
+      <div class="panel">
+        <div id="details-edit">
+        <h2 class="panel-title" data-i18n="your_details">Your details</h2>
+        <label for="name" data-i18n="your_name">Your name</label>
+        <input type="text" id="name" placeholder="e.g. Alice" data-i18n-ph="name_ph" maxlength="40" value="{{ identity or '' }}" />
+        {% if identity %}<p class="signed-in">Signed in as <b>{{ identity }}</b></p>{% endif %}
+
+        <div id="lang-fields"{{ ' hidden' if invite }}>
+        <div class="row">
+          <div>
+            <label for="native-lang" data-i18n="confident_in">I'm confident in</label>
+            <select id="native-lang" data-lang-select {{ 'disabled' if invite }}>
+              <option value="en" {{ 'selected' if invite and invite.native_lang == 'en' }}>English</option>
+              <option value="de" {{ 'selected' if invite and invite.native_lang == 'de' }}>German</option>
+              <option value="fr" {{ 'selected' if invite and invite.native_lang == 'fr' }}>French</option>
+              <option value="es" {{ 'selected' if invite and invite.native_lang == 'es' }}>Spanish</option>
+              <option value="zh" {{ 'selected' if invite and invite.native_lang == 'zh' }}>Chinese</option>
+            </select>
+          </div>
+          <div>
+            <label for="target-lang" data-i18n="learning">I'm learning</label>
+            <select id="target-lang" data-lang-select {{ 'disabled' if invite }}>
+              <option value="de" {{ 'selected' if invite and invite.target_lang == 'de' }}>German</option>
+              <option value="fr" {{ 'selected' if invite and invite.target_lang == 'fr' }}>French</option>
+              <option value="en" {{ 'selected' if invite and invite.target_lang == 'en' }}>English</option>
+              <option value="es" {{ 'selected' if invite and invite.target_lang == 'es' }}>Spanish</option>
+              <option value="zh" {{ 'selected' if invite and invite.target_lang == 'zh' }}>Chinese</option>
+            </select>
+          </div>
+        </div>
+        </div>
+
+        <label for="level" id="level-label">My level in the language I'm learning</label>
+        <select id="level">
+          <option value="beginner" data-i18n="lvl_beginner">Beginner</option>
+          <option value="intermediate" data-i18n="lvl_intermediate">Intermediate</option>
+          <option value="advanced" data-i18n="lvl_advanced">Advanced</option>
+        </select>
+        {% if not invite %}
+        <p class="details-save-row">
+          <button id="save-details-btn" class="btn-primary" type="button" data-i18n="save_details">Save details</button>
+        </p>
+        {% endif %}
+        </div>
+        {% if not invite %}
+        <div id="details-summary" class="details-summary" hidden>
+          <span id="details-summary-text"></span>
+          <button id="edit-details-btn" class="btn-link" type="button" data-i18n="edit">Edit</button>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="lobby-actions">
+        {% if not invite %}
+        <div class="panel">
+          <h2 class="panel-title" data-i18n="create_title">Create a room</h2>
+          <p class="panel-hint" data-i18n="create_hint">Start a new game, then share the code with a friend.</p>
+          <div class="actions">
+            <button id="create-room-btn" class="btn-primary" data-i18n="create_btn">Create new room</button>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="panel">
+          <h2 class="panel-title" data-i18n="{{ 'invited_title' if invite else 'join_title' }}">{{ "You've been invited!" if invite else "Join a room" }}</h2>
+          {% if invite %}
+          <dl class="invite-details">
+            <div><dt data-i18n="to_learn">To learn</dt><dd data-lang-name="{{ invite.target_lang }}">{{ invite.target_lang }}</dd></div>
+            <div><dt data-i18n="native_tongue">Native tongue</dt><dd data-lang-name="{{ invite.native_lang }}">{{ invite.native_lang }}</dd></div>
+          </dl>
+          <p class="invite-skill" id="invite-skill" data-skill-lang="{{ invite.native_lang }}" data-skill-level="{{ invite.level }}"></p>
+          {% else %}
+          <p class="panel-hint" data-i18n="join_hint">Got a code from a friend? Enter it to join their game.</p>
+          {% endif %}
+          <label for="join-code" data-i18n="room_code"{{ ' hidden' if invite }}>Room code</label>
+          <input type="text" id="join-code" placeholder="ABCDEFG" maxlength="7" value="{{ prefill_code or '' }}" style="text-transform:uppercase"{{ ' hidden' if invite }} />
+          <div class="actions">
+            <button id="join-room-btn" class="{{ 'btn-primary' if invite else 'btn-secondary' }}" data-i18n="join_btn">Join room</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="status-message"></div>
+    </div>
+
+    <div id="game" class="hidden">
+      <div id="room-header">
+        <span>Room <span id="room-code-badge"></span></span>
+        <div id="scoreboard"></div>
+        <span id="guesses-top" class="guesses-top"></span>
+      </div>
+
+      <div id="room-share" class="hidden">
+        <p class="share-label" data-i18n="invite_label">Invite a friend — send them this link:</p>
+        <div class="share-row">
+          <input type="text" id="room-link" readonly />
+          <button id="copy-link-btn" class="btn-secondary" type="button" data-i18n="copy">Copy</button>
+        </div>
+      </div>
+
+      <div id="role-banner"></div>
+
+      <div id="word-card" class="hidden">
+        <div id="secret-word"></div>
+        <div class="warning" data-i18n="warn_taboo">Give hints without ever saying this word (or its translation)!</div>
+      </div>
+      <div id="guesser-status" class="hidden"></div>
+
+      <div id="chat-log"></div>
+
+      <div id="composer">
+        <input type="text" id="chat-input" placeholder="" autocomplete="off" />
+        <button id="send-btn" class="btn-primary" data-i18n="send">Send</button>
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <p>
+        <span data-i18n="footer">Free &amp; open source · non-commercial</span> ·
+        <a class="gh-link" href="https://github.com/LinguaFrancaApps/wordguess.app">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub</a> ·
+        <a class="sponsor-mint" href="https://github.com/sponsors/LinguaFrancaApps">♥ Sponsor</a>
+      </p>
+    </footer>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/socket.io.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+  <script>
+    if ('serviceWorker' in navigator) { addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); }); }
+    (function () {
+      var deferred = null, btn, hint;
+      function standalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+      function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+      function setHint() { if (hint) hint.textContent = isIOS()
+        ? 'On iPhone/iPad: tap Share, then “Add to Home Screen”.'
+        : 'If no prompt appears, use the install icon in the address bar or the browser menu → “Install app”.'; }
+      function openHint() { return isIOS()
+        ? 'Installed! Open WordGuess from your Home Screen.'
+        : 'Installed! Open WordGuess from your app launcher or Dock.'; }
+      function markInstalled() { deferred = null; if (btn) btn.textContent = '✓ Installed — how to open'; if (hint) { hint.hidden = false; hint.textContent = openHint(); } }
+      addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; if (btn) { btn.hidden = false; btn.textContent = '📲 Install app'; } });
+      addEventListener('appinstalled', markInstalled);
+      document.addEventListener('DOMContentLoaded', function () {
+        btn = document.getElementById('wg-install'); hint = document.getElementById('wg-install-hint');
+        if (!btn) return;
+        if (standalone()) { btn.hidden = true; if (hint) hint.hidden = true; return; }
+        btn.hidden = false; btn.textContent = '📲 Install app'; setHint();
+        if (navigator.getInstalledRelatedApps) { navigator.getInstalledRelatedApps().then(function (a) { if (a && a.length && !deferred) markInstalled(); }).catch(function () {}); }
+        btn.addEventListener('click', async function () {
+          if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; return; }
+          if (hint) hint.hidden = false;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

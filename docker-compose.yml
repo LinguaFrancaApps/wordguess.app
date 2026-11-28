@@ -1,0 +1,18 @@
+services:
+  web:
+    build: .
+    ports:
+      # Published on the host loopback; Tailscale `serve` proxies to this.
+      - "${WEB_PORT:-5050}:5050"
+    environment:
+      # Signs the (optional) name-prefill cookie shared with the reader app.
+      - FLASK_SECRET=${FLASK_SECRET:-change-me}
+      # Live reload: watch files and auto-restart (no interactive debugger), and
+      # re-render templates/static on each request. Code comes from the bind
+      # mount below, so edits apply without `--build`.
+      - WORDGUESS_RELOAD=${WORDGUESS_RELOAD:-1}
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      # Source bind-mount so the running app reflects the working tree live.
+      - ./:/app
+    restart: unless-stopped
